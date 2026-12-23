@@ -1,0 +1,68 @@
+# Changelog
+
+Newest first. "Game files" means anything the game or Lightloader reads.
+
+## 2026-12-23
+- **Race Rewind 0.2.2** installed, not yet tested in game. 0.2.1 fixed the car
+  sounds (owner's report), but the finish commentary was missing. 0.2.2 frees
+  commentary streams stuck as "playing" after a rewind and logs stream states
+  after each rewind and at race end. 0.2.1 kept in `mods\race_rewind\build_prev`.
+- **Race Rewind 0.2.1** installed, not yet tested in game. Resets every sound
+  channel after a rewind, because the owner heard wrong sound until a camera
+  change. Also fixes an unset helper-thread count on PCs with under 12 cores.
+  0.2.0 kept in `mods\race_rewind\build_prev`.
+- **Race Rewind 0.2.0** installed after the owner's first test race. 0.1.0
+  worked (9 rewinds, no crash) but cost about 20 ms per point and kept saving
+  points after the finish. 0.2.0 compares on several cores and stops at race
+  end. 0.1.0 kept as `mods\race_rewind\build_prev\race_rewind_0.1.0.dll`. 0.2.0 not yet tested in game.
+- **Race Rewind 0.1.0** (owner's request: rewind with Ctrl+Shift+R, later save
+  and resume mid-race). Source: `mods/race_rewind/` (uncommitted). Installed as
+  two new files, `plugins\lightloader\race_rewind.dll` and `.ini`; no existing
+  game file changed. Engine tested offline only; first in-game test passed the same day.
+- Installed MSYS2 (`C:\msys64`) with mingw-w64-i686-gcc 16.2.0 (owner approved).
+- Cloned `f1c-corpus` to `C:\Formula1\git\f1c-corpus` (owner approved) and
+  linked it into `sdk/` with setup_corpus.py. The links `sdk/dev_mods`,
+  `sdk/investigations` and `sdk/runtime_memory` show up as untracked in git.
+
+## 2026-12-06
+- **`C:\Formula1\1DriverFormF1C.cmd`** (the renamed DriverForm.cmd, owner's
+  request): after menu option 1 and the year, it now asks
+  `1 Show the changes` / `2 Hide the changes`. Hide writes the files the same
+  way but prints only a one-line confirmation, not the table. Command line:
+  `1DriverFormF1C.cmd randomize <year> hide`. Backup of the previous script:
+  `1DriverFormF1C.cmd.bak`.
+- Tested on a scratch copy of 2000 (via `DF_TESTROOT`): show, hide, invalid
+  answer asks again, command line show and hide. Game files: none changed.
+- Test note: piping input into the menu (`echo ... | cmd`) loops forever,
+  because `set /p` gets all of the piped text at once; redirect from a file
+  instead (`< input.txt`).
+
+## 2026-12-04
+- **Added `C:\Formula1\DriverForm.cmd`** (owner's request): per-round "weekend
+  form" for driver AI. Option 1 backs up `Drivers Ability\<year>\X.rcd` once
+  as `X.rcd.orig` (same folder) and rewrites X.rcd from the .orig with small
+  random changes; options 2/3 restore one season / all seasons and remove the
+  .orig files. Model and numbers: cases/2026-12-04-driver-form-randomizer.md.
+- Tested only on a scratch copy of 1996 and 1964: randomize, status, restore
+  all; restored files byte-identical; 1964 round subfolders untouched.
+- Game files: **none changed** (the script has not been run on the install).
+
+## 2026-11-27
+- Created this `claudef1` knowledge base (docs, case write-up, tools) and
+  moved it into this repository at `sdk/research/investigations/claudef1/`,
+  following the repo's research layout. Not committed, not pushed.
+- `analyse_run.py`: skip the ~1e9 s "no time" frames after a session; show
+  -999 brake temps as "hi" (off scale).
+
+## 2026-11-25
+- **Installed Git 2.56.1** via `winget install --id Git.Git` (owner's request).
+- **Cloned** https://github.com/mpsteppe/f1c-mods into `C:\Formula1\git\f1c-mods`
+  (Lightloader mod sources + SDK, GPL-3.0, latest commit 1bb25de).
+  Update with `git -C C:\Formula1\git\f1c-mods pull`.
+- Surveyed the install, the seasons 1950/2000/2020, and the Lightloader plugins
+  (see install-layout.md, file-formats.md, lightloader-plugins.md).
+- **Diagnosed:** historic cars slow until the end of lap 1 → handbrake
+  binding read as pulled (see cases/2026-11-25-historic-cars-handbrake.md).
+  Proven with a live Telemetry recording. The owner rebinds the handbrake in
+  the game per season.
+- Game files: **none changed.** All diagnosis was read-only.

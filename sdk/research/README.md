@@ -17,6 +17,8 @@ Research is evidence, not automatic product authority. Read the scoped
 
 - [Standalone Indexed Link Finder (2026-09-21)](../development/indexed_link_finder/README.md)
 
+- [claudef1: VB-edition player knowledge base, telemetry tools, historic-car handbrake case (2026-11-25)](investigations/claudef1/README.md)
+
 - [Open-source modern rewrite feasibility (2026-10-06)](OPEN_SOURCE_REWRITE_FEASIBILITY_2026-10-06.md)
 - [External tool review: universal-modder (2026-10-09)](EXTERNAL_TOOL_REVIEW_UNIVERSAL_MODDER_2026-10-09.md)
 - [External tool review: rea (2026-10-09)](EXTERNAL_TOOL_REVIEW_REA_2026-10-09.md)

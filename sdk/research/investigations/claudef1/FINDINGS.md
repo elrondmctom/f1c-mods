@@ -1,0 +1,30 @@
+# Findings (claudef1, 2026-11-25)
+
+This repo has no `sdk/findings.jsonl` (it lives in the corpus repo), so the
+findings from this investigation are listed here in the same tier spirit.
+Copy them into the corpus `findings.jsonl` when linking it.
+
+| Tier | Claim | Evidence |
+|---|---|---|
+| FACT (live) | A handbrake bound to a resting pedal-axis half (`Control - Handbrake="(1, 104)"` next to `Control - Clutch In="(1, 103)"`) keeps the player's rear brakes applied from launch. | Telemetry recording, VB 1965 Honda RA272, Spa: brake pedal 0, rear `btmp` 260 → 1,490 °C, fronts about 22 °C; flat-out plateau about 230 km/h in 4th. See cases/. |
+| FACT (live) | When rear disc thickness (`pch.disc`) reaches 0, the drag disappears and full speed returns. | Same recording: disc 21.0 → 0 mm at about 245 s, then 267+ km/h. |
+| FACT (static) | Only historic VB cars have a working handbrake: `HandbrakePressRange` (0.50, 0.05, 11/22) on most 1950/1956/1965 HDVs, (0.00, 0.05, 1) on all 2000/2020 HDVs. | grep over `SeasonData\Vehicles\<year>\**\*.hdv`. |
+| FACT (live) | web_telemetry `pch.ws` is wheel speed in rad/s, negative = forward; × tyre radius = road speed. | Honda: front 212 rad/s × 0.282 m ≈ rear 168 × 0.365 m ≈ 220 km/h car speed. |
+| FACT (live) | web_telemetry `btmp` reads -999 above about 1,500 °C; `st` reads about 1e9 after a session ends. | Same recording. |
+| FACT (static) | Player torque = table × throttle × stress cut × `sub_447B10`; the stress cut needs an engine failure (life < −15.4); `sub_447B10` only cuts power below 0.9 L of fuel. So there is **no cold-engine power loss**. | `dev_mods/sdk_extended_vanilla_features/docs/ENGINE_FAILURE.md`; `mods/mechanical_failures/src/engine_failure.c:3722`. |
+| CORRECTION | `docs/12-globals-reference.md` names `DAT_0059eef8` "OilTempBlendFactor" and +0x19C "oil temperature". +0x19C (this+412) is **fuel**. | engine_failure.c:3722-3730 ("real fuel (this+412)"). |
+| FACT (static) | VB 1965: `Moskvitch G5\` (disabled entry, VEH renamed `.txt`) holds `Honda RA272.hdv` (BodyDragBase 0.405) and `Honda RA272_engine.ini` that differ from the Honda's own (0.105). Files resolve by name, so they can collide. | File hashes and diff. Which copy loads is unverified; the live `drag` 0.118 suggests the Honda's own. |
+| FACT (static) | 23 VB 1965 TBCs (one content, incl. Honda RA272.tbc) use `TractiveCurve=Braking` / `BrakingCurve=Traction`; the two curves differ by about 2 %. | Curve data compared point by point. |
+| DISPROVEN | Cold tyres / traction control / fuel weight / cold engine as the cause of the slow historic starts. | No wheelspin (slip < 2 %), grip about 0.98; owner tested assists off and 40 L; engine code above. |
+| FACT (static) | The VB launcher copies only `Drivers Ability\<year>\*.rcd` (top level) into `SeasonData\Drivers`; backups named `X.rcd.orig` in the same folder are not copied (no duplicate driver blocks). Subfolders (`1964-MON`, `_var`, ...) are ignored. | `F1VB.BAT` lines 5 and 22; `copy *.rcd` test on a scratch copy took 24 of 48 files. |
+| FACT (static) | rcd value ranges are similar in every season: RaceAbility about 0.2-7.3 (lower = faster), so one absolute variation model fits all years. QualifyingAbility scale varies (2026 up to 42). | Survey of 10 seasons, 4,626 rcd files. |
+| FACT (static) | The frame loop (`0x42D8A0`) is single-threaded: RestartGate, input, MainGameTickUpdate (400 Hz ticks, `0x7C5694`), scoring, render, then `0x4FA7E0` advances the session clock `0x8AFEA0`. | Decompiled GamePostMainLoop, MainGameTickUpdate, sub_4FA7E0. |
+| FACT (static) | All engine allocations use one private CRT heap (handle `0x8D4904`, mode `0x8D4908`). F1.exe is large-address-aware. | Decompiled CRT allocator, disassembly, PE header of the VB exe. |
+| FACT (static) | Instant Replay is bound to R (DIK 19) in the 1997 profile; keyboard actions are read through `0x44F460`. | PLR file; sub_453100. |
+| FACT (live) | Restoring static data plus the private CRT heap at the end of a frame rewinds a race without a crash: 9 rewinds, 22 cars, 22-24 ms each, race then finished normally. | `race_rewind_log.txt`, 2026-12-23. |
+| FACT (live) | At the race results the session clock `0x8AFEA0` jumps to 1e9; race phase `0x7C56A8` is 8 once the race is over. | Same log; web_telemetry log. |
+| FACT (static) | Sound driver object at `[0x8AC4C4]` (vtable `0x59E530`): channel table +0x48, count +0x4C, 20 bytes each (owner +0, HSAMPLE +16). `0x4059F0` (thiscall, sample object) ends the sample and frees its channel. A camera change calls it for a car's 45 sounds (`0x4F7010`). | F1.exe disassembly and corpus. |
+| LIKELY | Wrong sound after a rewind comes from Miles still playing the old channel contents; the owner cleared it by changing camera to external and back. | Owner's report 2026-12-23 plus the code above; fix not yet confirmed in game. |
+| FACT (static) | Stream objects (vtable `0x59E4EC`, list at sound driver +0x18): Miles handle [3], state [19] (0 idle, 1 ended, 2 playing). The end callback `0x406640` sets 1; the commentary queue `0x4186F0` starts nothing while the state is not 0. | F1.exe disassembly and corpus. |
+| FACT (tested) | Pausing and resuming a finished Miles WAV stream leaves status 2 and gives no second end callback. MP3 streams never ended in the same test program, so MP3 is untested. | Test program with the game's Mss32.dll, 2026-12-23. |
+| LIKELY | Missing finish commentary after rewinds: a finished stream restored as "playing" blocks the channel. Not confirmed; it is unknown whether it also happens without rewinds. | Code above plus owner's report. |

@@ -1,0 +1,53 @@
+# Open items
+
+Found while researching, not fixed. Back up before changing any of these, and
+check with the owner first.
+
+## 1. Handbrake binding (owner is fixing in game)
+`Control - Handbrake="(1, 104)"` next to `Control - Clutch In="(1, 103)"` in
+every season's PLR. The owner rebinds it in the game, per season. To verify:
+rear brake temps (`btmp`) in Telemetry should stay near the fronts on a
+straight. See cases/2026-11-25-historic-cars-handbrake.md.
+
+## 2. Moskvitch / Honda same-name file collision (1965)
+`SeasonData\Vehicles\1965\Moskvitch G5\` (car disabled: its VEH is renamed
+`MEX21.txt`) contains files named like the Honda's but with different content:
+
+| File | HondaRA272 folder | Moskvitch G5 folder |
+|---|---|---|
+| `Honda RA272.hdv` | BodyDragBase 0.105 | BodyDragBase **0.405** |
+| `Honda RA272_engine.ini` | 345 hp table, EngineInertia 0.0536, LifetimeAvg 5700 | different torque table, EngineInertia 0.200, LifetimeAvg 2700 |
+| `Honda RA272.tbc`, `_ratios.ini` | identical | identical |
+
+The 2026-11-25 Telemetry run showed drag 0.118, which fits the Honda's own
+HDV, so the Honda probably loads its own file. Still worth renaming the
+Moskvitch copies. To confirm which engine.ini loads, see the `GRADE SRC` lines
+in `plugins\lightloader\mechanical_failures.log`.
+Also `65_Alfaspecial.tbc` exists in two different versions (65Alfaspecial vs LDSMK1).
+
+## 3. Swapped tyre curve names (1965)
+23 tyre files with the same content (incl. Honda RA272.tbc) use
+`TractiveCurve=Braking` / `BrakingCurve=Traction`. The curves are within about
+2 % of each other, so the effect is small. Cosmetic fix.
+
+## 4. Rev limit above the torque table
+The last saved Honda setup (`Save\1965\<profile>\tempGarage.svm`) has
+`RevLimitSetting=27` → 9,400 + 27 × 100 = 12,100 rpm, but the engine's torque
+table ends at 10,500 rpm. With Mechanical Failures' over-rev damage on, this
+risks the engine. Suggest about 9,600–9,800 rpm (setting 2–4).
+
+## 5. SDK documentation errors
+See physics-engine-facts.md ("Errors in the SDK docs"). The SDK asks for
+findings to be appended to `sdk/findings.jsonl` and sent upstream through a
+pull request; nothing has been sent.
+
+## 6. Not yet researched
+.gen, terrain.ini, cmaps/cdb.mas, AIW files; how `F1 Challenge VB.exe` picks
+the season (presumably it runs F1VB.BAT with the year).
+
+## 7. Race Rewind and mid-race saves (in progress)
+Rewind 0.1.0 worked in a real race; 0.2.2 needs a check of the finish commentary
+(`race over:` line in `race_rewind_log.txt`). A point still costs about 22 ms. Next: save and resume across a game
+restart. Raw memory cannot be reloaded in a new process, so resume must load
+the same race and put back positions, laps, gaps, fuel, tyres and damage. The
+owner accepts small differences in AI detail.
