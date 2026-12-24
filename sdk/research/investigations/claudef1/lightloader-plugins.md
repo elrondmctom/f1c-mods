@@ -17,7 +17,7 @@ Manager (v2.4.7; loader 2.4.4), which writes `LightloaderDisabled.ini`
 | Safety Car | 0.10.46 | off | U twice = deploy/recall, I = emergency reset |
 | Red Flag | – | off | T = manual red flag (T again to confirm); automatic detection configured |
 | AI Brain Lab | – | off | research/development mod, not a public release |
-| Race Rewind (own mod) | 0.2.2 | on | Ctrl+Shift+R; `race_rewind.ini`; source `mods/race_rewind/` |
+| Race Rewind (own mod) | 0.3.0 | on | Ctrl+Shift+R; `race_rewind.ini`; source `mods/race_rewind/` |
 | Multiplayer Overhaul | – | not installed | |
 
 - **ControllerHub** (built into Lightloader) is on and sees the Fanatec CSL

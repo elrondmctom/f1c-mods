@@ -12,9 +12,10 @@
 #include "f1c_hook.h"
 #include "protected_plugin_abi.h"
 #include "snap_core.h"
+#include "page_track.h"
 
 #define MOD_ID "race_rewind"
-#define MOD_VERSION "0.2.2"
+#define MOD_VERSION "0.3.0"
 
 #define I32(a) (*(volatile int32_t *)(uintptr_t)(a))
 #define U8(a)  (*(volatile uint8_t *)(uintptr_t)(a))
@@ -56,6 +57,12 @@ static CRITICAL_SECTION g_cs;
 static Snap g_s;
 static double g_last_capture, g_interval, g_min_back;
 static uint32_t g_keep, g_undo_mb, g_last_restored, g_allocs, g_frees;
+static uint32_t g_first;                                /* first point after the start, 0 = not started */
+static uint8_t *g_page;
+static unsigned g_regions, g_written;
+static int g_page_open;                                  /* table already holds writes since the last point */
+static double g_early_ms;
+static void read_pages(void) { if (g_page) { tr_query(g_page, !g_page_open, &g_regions, &g_written); g_page_open = 1; } }
 static int g_holding, g_hot_prev, g_failed_session, g_keys_clear;
 static char g_msg[80];
 static double g_qpc_ms;
@@ -201,12 +208,13 @@ static void disarm(const char *why)                      /* caller holds g_cs */
 {
     if (!g_s.armed) return;
     sn_disarm(&g_s); snd_flush();
-    g_holding = 0; g_last_restored = 0;
+    g_holding = 0; g_last_restored = 0; g_first = 0;
     say("snapshots off: %s", why);
 }
 static LPVOID WINAPI my_HeapAlloc(HANDLE h, DWORD f, SIZE_T n)
 {
-    LPVOID p = r_HeapAlloc(h, f, n);
+    LPVOID p;
+    if (h == GAME_HEAP) { tr_enter(); p = r_HeapAlloc(h, f, n); tr_leave(); } else p = r_HeapAlloc(h, f, n);
     if (p && g_s.armed && h == GAME_HEAP) {
         EnterCriticalSection(&g_cs);
         if (g_s.armed) { ++g_allocs; sn_add_block(&g_s, p, (uint32_t)n); }
@@ -228,7 +236,8 @@ static BOOL WINAPI my_HeapFree(HANDLE h, DWORD f, LPVOID p)
 static LPVOID WINAPI my_HeapReAlloc(HANDLE h, DWORD f, LPVOID p, SIZE_T n)
 {
     SIZE_T old; LPVOID q;
-    if (!p || !g_s.armed || h != GAME_HEAP) return r_HeapReAlloc(h, f, p, n);
+    if (h != GAME_HEAP) return r_HeapReAlloc(h, f, p, n);
+    if (!p || !g_s.armed) { tr_enter(); q = r_HeapReAlloc(h, f, p, n); tr_leave(); return q; }
     if (f & HEAP_REALLOC_IN_PLACE_ONLY) return NULL;     /* CRT falls back to moving */
     old = HeapSize(h, 0, p);
     if (old == (SIZE_T)-1 || !(q = my_HeapAlloc(h, f & HEAP_ZERO_MEMORY, n))) return NULL;
@@ -315,12 +324,15 @@ static int capture(void)
         user[0] = (uint32_t)(uintptr_t)f;
         user[1] = (uint32_t)((LseekFn)0x0058C724u)(*(int32_t *)((uint8_t *)f + 16), 0, 1);
     }
+    read_pages();
     ok = sn_capture(&g_s, SESSION_CLOCK, user);
+    g_page_open = 0;
     if (ok) snd_after_capture();
-    say("point %u at %.2f s: %s %.1f ms, changed %u KB, blocks %u+%u held, shadow %.1f MB, undo %.1f MB, allocs %u frees %u",
+    say("point %u at %.2f s: %s %.1f ms, changed %u KB, blocks %u+%u held, shadow %.1f MB, undo %.1f MB, allocs %u frees %u, pages %u in %u regions, early %.1f ms",
         (unsigned)(g_s.next - 1), SESSION_CLOCK, ok ? "ok" : "FAILED", now_ms() - t, (unsigned)(g_s.changed_bytes >> 10),
         (unsigned)g_s.live_blocks, (unsigned)g_s.dead_blocks, g_s.shadow_bytes / 1048576.0, g_s.undo_bytes / 1048576.0,
-        (unsigned)g_allocs, (unsigned)g_frees);
+        (unsigned)g_allocs, (unsigned)g_frees, g_written, g_regions, g_early_ms);
+    g_early_ms = 0;
     g_allocs = g_frees = 0;
     g_last_capture = SESSION_CLOCK;
     return ok;
@@ -333,25 +345,32 @@ static void set_pause(int on)
 }
 static void rewind_now(void)
 {
-    double from = SESSION_CLOCK, t; uint32_t k, user[4]; void *f; int ok;
-    if (g_s.next == g_s.oldest) return;
+    double from = SESSION_CLOCK, t; uint32_t k, low, user[4]; void *f; int ok;
+    if (!g_first) return;                                /* not green yet */
+    low = g_first > g_s.oldest ? g_first : g_s.oldest;
     if (g_holding && g_last_restored) {
-        if (g_last_restored <= g_s.oldest) { snprintf(g_msg, sizeof g_msg, "NO EARLIER POINT - PRESS ANY KEY"); return; }
+        if (g_last_restored <= low) { snprintf(g_msg, sizeof g_msg, "NO EARLIER POINT - PRESS ANY KEY"); return; }
         k = g_last_restored - 1;
     } else {
-        for (k = g_s.next - 1; k > g_s.oldest && sn_get(&g_s, k)->clock > from - g_min_back; --k) {}
+        for (k = g_s.next - 1; k > low && sn_get(&g_s, k)->clock > from - g_min_back; --k) {}
     }
     memcpy(user, sn_get(&g_s, k)->user, sizeof user);
     if (!replay_file(&f) || (uint32_t)(uintptr_t)f != user[0]) { say("rewind refused: replay file changed"); return; }
     say("rewind to point %u (%.2f s -> %.2f s) ...", (unsigned)k, from, sn_get(&g_s, k)->clock);
     if (f) file_flush(f);
+    if (g_page) {                                        /* self-check of the page tracking */
+        uint32_t missed;
+        t = now_ms(); read_pages(); missed = sn_verify(&g_s);
+        say("tracking check: %u missed, %.1f ms", (unsigned)missed, now_ms() - t);
+        if (missed) { g_s.page = NULL; g_page = NULL; say("tracking switched off, comparing everything from now on"); }
+    }
     t = now_ms();
     snd_note_ended();
     snd_restore(k);
     ok = sn_restore(&g_s, k);
     if (f && ok) ((SeekFn)0x00587F64u)(f, (int)user[1], 0);
     say("rewind %s in %.1f ms, clock %.2f", ok ? "done" : "FAILED", now_ms() - t, SESSION_CLOCK);
-    if (!ok) return;
+    if (!ok) { g_failed_session = 1; disarm("rewind failed"); return; }
     say("sound channels reset: %u", snd_reset_channels());
     snd_streams("after rewind", 1);
     g_last_restored = k; g_last_capture = SESSION_CLOCK;
@@ -390,7 +409,9 @@ static void on_frame(void)
     int racing = GAME_STATE == 5 && SESSION_TYPE == 7 && REPLAY_MODE != 2 && RACE_PHASE != 8 && SESSION_CLOCK < 1e8;
     g_hot_prev = hot;
     if (!racing) { g_failed_session = 0; if (g_s.armed && RACE_PHASE == 8 && GAME_STATE == 5) snd_streams("race over", 0); if (g_s.armed) disarm(REPLAY_MODE == 2 ? "replay playback" : RACE_PHASE == 8 ? "race over" : "session changed"); return; }
-    if (g_s.armed && !g_holding && SESSION_CLOCK < g_last_capture - 0.001) disarm("clock went back (restart)");
+    if (g_s.armed && !g_holding && SESSION_CLOCK < g_last_capture - 0.001) {
+        if (g_first) disarm("clock went back (restart)"); else g_last_capture = SESSION_CLOCK;
+    }
     if (g_holding) {
         if (!PAUSED) { g_holding = 0; g_last_restored = 0; say("resumed by the game's pause button"); }
         else if (edge) rewind_now();
@@ -398,14 +419,27 @@ static void on_frame(void)
         else if (focused() && any_key()) { set_pause(0); g_holding = 0; g_last_restored = 0; say("resumed"); }
         return;
     }
+    sn_trim(&g_s, 200);
     if (PAUSED) return;
     if (!g_s.armed) {
-        if (g_failed_session || RACE_PHASE != 5 || !offline()) return;
+        if (g_failed_session || RACE_PHASE > 5 || SESSION_CLOCK < 0.5 || !offline()) return;   /* on the grid: the first copy is slow */
         if (!arm() || !capture()) { g_failed_session = 1; disarm("not available in this session"); }
+        else say("first copy made in phase %d", (int)RACE_PHASE);
+        if (!g_s.armed || RACE_PHASE != 5) return;
+        g_first = g_s.next - 1;
+        return;
+    }
+    if (!g_first && RACE_PHASE == 5) {
+        if (!capture()) { g_failed_session = 1; disarm("capture failed"); return; }
+        g_first = g_s.next - 1;
+        say("green: rewinding possible from here");
         return;
     }
     if (edge) { rewind_now(); return; }
-    if (SESSION_CLOCK - g_last_capture >= g_interval && !capture()) { g_failed_session = 1; disarm("capture failed"); }
+    if (g_page && !g_page_open && SESSION_CLOCK - g_last_capture >= g_interval - 0.1) {
+        double t = now_ms(); read_pages(); g_early_ms = now_ms() - t;   /* most of the query, some frames early */
+    }
+    else if (SESSION_CLOCK - g_last_capture >= g_interval && !capture()) { g_failed_session = 1; disarm("capture failed"); }
 }
 static char __attribute__((thiscall)) my_frame(void *self)
 {
@@ -466,6 +500,8 @@ static int start(void)
         sn_threads(n);
         say("compare helpers: %u (process may use %u cores)", n, cores);
     }
+    if (tr_init() && (g_page = VirtualAlloc(NULL, TR_PAGES, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE))) g_s.page = g_page;
+    say("page tracking: %s", g_page ? "on" : "not available, comparing everything");
     say("Race Rewind " MOD_VERSION " ready: a point every %.0f s, %u kept", g_interval, (unsigned)g_keep);
     return 1;
 }

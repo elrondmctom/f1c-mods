@@ -1,4 +1,4 @@
-# Race Rewind 0.2.2 (experimental)
+# Race Rewind 0.3.0 (experimental)
 
 Ctrl+Shift+R in an offline race: back about 5 s per press, then paused until a
 key (or the game's own pause button) is pressed. ESC does not resume.
@@ -38,4 +38,15 @@ key (or the game's own pause button) is pressed. ESC does not resume.
 - 0.2.1 in game (2021 Austria, 6 rewinds): car sounds right again; 37-39 ms per
   rewind, about 22 ms per point (300 MB heap); stops at race end. No finish commentary.
 - 0.2.2 releases commentary streams that a rewind brought back as "playing"
-  although they had ended: in-game test pending. Log: `plugins\lightloader\race_rewind_log.txt`.
+  although they had ended. In game (2024 Austria, 13 rewinds): finish commentary
+  plays, stuck streams were released twice, no failed points. 506 MB heap:
+  about 38 ms per point and 59 ms per rewind, so the cost grows with the season.
+- 0.3.0 in game (1972 season, 306 MB heap, 12 rewinds): 0 missed changes, no
+  failed points, median 12 ms per point (timer steps of 4 ms), 40-44 ms per rewind.
+  Not yet measured on a 500 MB season. `page_track.c` detours `NtAllocateVirtualMemory` so
+  memory reserved for the game heap gets `MEM_WRITE_WATCH`; `GetWriteWatch` then
+  names the changed pages and only those are compared. Memory it cannot track is
+  still compared in full. Each rewind compares everything and logs
+  `tracking check: N missed` (must be 0; otherwise tracking is switched off).
+  Simulated 2024-sized heap: 28 ms -> 7.7 ms per point plus 2.2 ms a few frames earlier.
+  The first copy (about 0.2 s) is now made on the grid; points count from the green light. Log: `plugins\lightloader\race_rewind_log.txt`.

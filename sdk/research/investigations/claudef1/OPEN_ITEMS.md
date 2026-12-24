@@ -46,8 +46,9 @@ pull request; nothing has been sent.
 the season (presumably it runs F1VB.BAT with the year).
 
 ## 7. Race Rewind and mid-race saves (in progress)
-Rewind 0.1.0 worked in a real race; 0.2.2 needs a check of the finish commentary
-(`race over:` line in `race_rewind_log.txt`). A point still costs about 22 ms. Next: save and resume across a game
+Rewind 0.1.0 worked in a real race; 0.2.2 works in game including sound and commentary.
+A point costs about 22 ms (2021, 300 MB heap) to 38 ms (2024, 506 MB): a possible stutter every 5 s.
+0.3.0 cut this to about 12 ms (1972, 306 MB); not yet measured on a 500 MB season. Next: save and resume across a game
 restart. Raw memory cannot be reloaded in a new process, so resume must load
 the same race and put back positions, laps, gaps, fuel, tyres and damage. The
 owner accepts small differences in AI detail.

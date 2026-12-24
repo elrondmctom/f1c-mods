@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "race_rewind",
   "name": "Race Rewind",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Experimental. Ctrl+Shift+R jumps an offline race back about 5 seconds per press and waits, paused, until you press a key.",
   "paid": false,
   "settings": "race_rewind.ini",

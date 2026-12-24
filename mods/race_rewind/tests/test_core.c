@@ -1,5 +1,6 @@
 /* Randomised model test: every restore must match an independent full copy. */
 #include "../snap_core.h"
+#include "../page_track.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,20 +16,27 @@ static void rf(void *p) { ++real_frees; if (!HeapFree(gh, 0, p)) { puts("FAIL re
 static void mdl_free(Model *m) { int i; for (i = 0; i < NB; ++i) free(m->copy[i]); free(m->st); memset(m, 0, sizeof *m); }
 static unsigned rnd(void) { return ((unsigned)rand() << 15) ^ (unsigned)rand(); }
 static Snap s;
+static uint8_t page[TR_PAGES];
+static unsigned regs, wr, skipped;
+static int acc;
 static Model md[SN_MAX];
 int main(int argc, char **argv)
 {
     unsigned seed = argc > 1 ? (unsigned)atoi(argv[1]) : 1; int step, i, restores = 0, revived = 0; uint32_t u[4] = {0};
     sn_threads(seed % 2 ? 3 : 0);
+    int track = seed % 4 >= 2;
+    if (track) { CHECK((step = -2, tr_init())); s.page = page; }
     srand(seed); gh = HeapCreate(0, 0, 0);
     s.nstat = 2; s.stat[0] = (SnRange){ st, 100001 }; s.stat[1] = (SnRange){ st + 120000, 5000 };
     s.npin = 1; s.pin[0] = (SnRange){ pins, sizeof pins };
     CHECK((step = -1, sn_arm(&s, 8, 64u << 20, rf)));
     for (step = 0; step < 1500; ++step) {
+        sn_trim(&s, rnd() % 60);
+        if (track && rnd() % 2) { tr_query(page, !acc, &regs, &wr); acc = 1; }
         for (i = 0; i < 120; ++i) {
             unsigned k = rnd() % NB, r = rnd() % 10;
             if (!live[k].p) {
-                live[k].n = rnd() % 5000; live[k].p = HeapAlloc(gh, 0, live[k].n); ++allocs;
+                live[k].n = rnd() % 300 ? rnd() % 5000 : 500000 + rnd() % 400000; tr_enter(); live[k].p = HeapAlloc(gh, 0, live[k].n); tr_leave(); ++allocs;
                 memset(live[k].p, (int)rnd(), live[k].n);
                 CHECK(sn_add_block(&s, live[k].p, live[k].n));
             } else if (r < 3) { CHECK(sn_free_block(&s, live[k].p)); live[k].p = NULL; }
@@ -39,6 +47,8 @@ int main(int argc, char **argv)
             Model *m = &md[s.next % SN_MAX]; mdl_free(m);
             m->seq = s.next; m->st = malloc(sizeof st); memcpy(m->st, st, sizeof st);
             for (i = 0; i < NB; ++i) if (live[i].p) { m->b[i] = live[i]; m->copy[i] = malloc(live[i].n + 1); memcpy(m->copy[i], live[i].p, live[i].n); }
+            if (track) { tr_query(page, !acc, &regs, &wr); acc = 0; for (i = 0; i < NB; ++i) if (live[i].p) skipped += page[(uintptr_t)live[i].p >> 12] == 1; }
+            CHECK(!track || sn_verify(&s) == 0);
             CHECK(sn_capture(&s, step, u));
             CHECK(s.next - s.oldest <= 8);
         } else if (s.next > s.oldest) {
@@ -48,7 +58,7 @@ int main(int argc, char **argv)
             for (i = 0; i < NB; ++i) if (live[i].p && live[i].n && (rnd() % 500) == 0) { pin = i; memcpy(pins + 8, &live[i].p, 4); break; }
             uint8_t *pp = pin >= 0 ? live[pin].p : NULL; uint32_t pn = pin >= 0 ? live[pin].n : 0;
             uint8_t *pc = malloc(pn + 1); if (pp) memcpy(pc, pp, pn);
-            CHECK(m->seq == k); CHECK(sn_restore(&s, k)); ++restores;
+            CHECK(m->seq == k); if (track) { tr_query(page, !acc, &regs, &wr); acc = 1; CHECK(sn_verify(&s) == 0); } CHECK(sn_restore(&s, k)); ++restores;
             CHECK(!memcmp(st, m->st, 100001) && !memcmp(st + 120000, m->st + 120000, 5000));
             if (pp) CHECK(!memcmp(pp, pc, pn));               /* pinned stays live */
             for (i = 0; i < NB; ++i) {
@@ -60,9 +70,9 @@ int main(int argc, char **argv)
             free(pc); CHECK(HeapValidate(gh, 0, NULL));
         }
     }
-    CHECK(restores > 200 && revived > 1000);
+    CHECK(restores > 200 && revived > 1000 && (!track || skipped > 10000));
     sn_disarm(&s);
     { long nlive = 0; for (i = 0; i < NB; ++i) if (live[i].p) ++nlive; CHECK(real_frees + nlive == allocs); }
-    printf("PASS seed %u: %d restores, %d revived blocks, no leaks\n", seed, restores, revived);
+    printf("PASS seed %u: %d restores, %d revived blocks, no leaks, tracking %s (%u skips, %u regions)\n", seed, restores, revived, track ? "on" : "off", skipped, regs);
     return 0;
 }

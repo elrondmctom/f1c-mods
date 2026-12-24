@@ -2,6 +2,14 @@
 
 Newest first. "Game files" means anything the game or Lightloader reads.
 
+## 2026-12-24
+- **Race Rewind 0.3.0** installed and confirmed in game (1972 season, 12 rewinds,
+  0 missed changes, about 12 ms per point). Asks Windows which
+  memory pages changed instead of comparing everything, and makes the first copy
+  on the grid. 0.2.2 kept in `mods\race_rewind\build_prev`.
+- **Race Rewind 0.2.2 confirmed in game** (2024 Austria, 13 rewinds): car sounds
+  and finish commentary are right. Still open: about 38 ms per point.
+
 ## 2026-12-23
 - **Race Rewind 0.2.2** installed, not yet tested in game. 0.2.1 fixed the car
   sounds (owner's report), but the finish commentary was missing. 0.2.2 frees
