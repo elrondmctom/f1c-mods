@@ -17,6 +17,7 @@ then whichever doc below fits the task.
 | [telemetry-howto.md](telemetry-howto.md) | Recording live data from the Telemetry plugin and analysing it |
 | [cases/2026-11-25-historic-cars-handbrake.md](cases/2026-11-25-historic-cars-handbrake.md) | Solved case: old cars slow until the end of lap 1 |
 | [cases/2026-12-04-driver-form-randomizer.md](cases/2026-12-04-driver-form-randomizer.md) | `DriverForm.cmd`: random per-round driver form, backup/restore |
+| [HANDOVER-rewind-other-isi-games.md](HANDOVER-rewind-other-isi-games.md) | Porting Race Rewind to GTR2 and rFactor 1: file facts, lessons, checklist |
 | [tools/](tools/) | `record_telemetry.py`, `analyse_run.py` |
 
 ## Ground rules that worked

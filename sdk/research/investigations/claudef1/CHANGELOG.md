@@ -3,6 +3,8 @@
 Newest first. "Game files" means anything the game or Lightloader reads.
 
 ## 2026-12-24
+- Handover written for porting Race Rewind to GTR2 and rFactor 1. Both games'
+  program files were only read, nothing changed.
 - **Race Rewind 0.3.0** installed and confirmed in game (1972 season, 12 rewinds,
   0 missed changes, about 12 ms per point). Asks Windows which
   memory pages changed instead of comparing everything, and makes the first copy
