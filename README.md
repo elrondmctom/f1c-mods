@@ -1,7 +1,7 @@
 # F1 Challenge 99-02 mods and SDK
 
 Every public mod for F1 Challenge 99-02 by Matias, its full source, and the
-SDK and research used to build it. Licensed under GPL-3.0 (see `LICENSE`).
+SDK and research used to build it. Licensed under GPL-3.0 (see `LICENSE`), forked by Elrondmctom.
 
 ```
 mods/   one folder per mod, the exact source of the version in Lightloader
