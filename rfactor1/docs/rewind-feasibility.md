@@ -128,5 +128,6 @@ Offline race, 129 s of race time. Owner: rewind worked, small stutters.
 | FACT (live) | A point takes 2.3-5.7 ms, its whole frame 5.7-9.5 ms while the average is 1.9-2.9 ms. The longest other frame between points is mostly 8-12 ms; in the logged races without rewind (other mods) mostly 2-5 ms |
 | FACT (test) | After Windows' list of written pages is reset, the first write to each page is slow: 1.5 ms for 3,200 pages, against 0.03 ms without a reset. 0.3.0 did two resets per point, each in one frame |
 | FACT (test) | 0.3.1 resets once per point, a few regions per frame, and only reads at the point. Same amount of memory, one core: point 4.1 to 2.3 ms, longest frame before it 2.9 to 0.15 ms |
-| LIKELY | These resets caused a good part of the stutters. The 0.3.1 log names the work done in the longest frame, so the next race can tell |
+| CAUTION | During run 4 about 2,200 stuck processes of a faulty test script were holding some 15 GB of memory on the test PC. The frame times of this run may be worse because of that; compare only with a clean run |
+| LIKELY | These resets caused part of the stutters; how much is OPEN because of the line above. The 0.3.1 log names the work done in the longest frame, so the next race can tell |
 | FACT (live) | At the start: 296 ms when driving begins (the game itself had 292-297 ms there in two logged races) and 340 ms for the first copy, 2.5 s into the race clock, still on the grid |
