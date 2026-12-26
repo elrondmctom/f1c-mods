@@ -1,0 +1,6 @@
+LIBRARY mss32.dll
+EXPORTS
+  _AIL_lock@0 = AIL_lock@0
+  _AIL_unlock@0 = AIL_unlock@0
+  _AIL_stream_status@4 = AIL_stream_status@4
+  lock_depth

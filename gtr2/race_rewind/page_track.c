@@ -4,7 +4,7 @@
 #include <tlhelp32.h>
 
 typedef LONG (NTAPI *AllocFn)(HANDLE, void **, ULONG_PTR, SIZE_T *, ULONG, ULONG);
-typedef struct { uint8_t *b; SIZE_T n; int known; } Region;
+typedef struct { uint8_t *b; SIZE_T n; int known; uint32_t round; } Region;
 static F1CDetour g_hook;
 static DWORD g_tls = TLS_OUT_OF_INDEXES;
 static CRITICAL_SECTION g_lock;          /* leaf lock: no heap calls inside */
@@ -17,7 +17,7 @@ static void add_region(uint8_t *b, SIZE_T n)
     EnterCriticalSection(&g_lock);
     for (i = g_nreg; i-- > 0;)           /* stale entry of released memory */
         if (g_reg[i].b < b + n && b < g_reg[i].b + g_reg[i].n) g_reg[i] = g_reg[--g_nreg];
-    if (g_nreg < 4096) g_reg[g_nreg++] = (Region){ b, n, 0 };
+    if (g_nreg < 4096) g_reg[g_nreg++] = (Region){ b, n, 0, 0 };
     LeaveCriticalSection(&g_lock);
 }
 static LONG NTAPI my_alloc(HANDLE p, void **b, ULONG_PTR z, SIZE_T *n, ULONG t, ULONG prot)
@@ -75,6 +75,63 @@ void tr_query(uint8_t *page, int fresh, unsigned *regions, unsigned *written)
     if (written) *written = w;
 }
 
+/* The same without starting a new period in Windows: later queries return these pages again. Costs the game nothing afterwards,
+ * whereas after a reset its first write to every page is slow (measured: about 0.5 us each, all in one frame). */
+void tr_query_keep(uint8_t *page, int fresh, unsigned *regions, unsigned *written)
+{
+    static void *hit[512]; unsigned i, w = 0;
+    if (fresh) memset(page, 0, TR_PAGES);
+    EnterCriticalSection(&g_lock);
+    for (i = g_nreg; i-- > 0;) {
+        Region r = g_reg[i]; uint8_t *at = r.b, *end = r.b + r.n; ULONG_PTR c, k; ULONG gran;
+        if (fresh || !r.known) memset(page + ((uintptr_t)r.b >> 12), 1, r.n >> 12);
+        g_reg[i].known = 1;
+        while (at < end) {
+            c = 512;
+            if (GetWriteWatch(0, at, (SIZE_T)(end - at), hit, &c, &gran) || gran != 4096) {
+                memset(page + ((uintptr_t)r.b >> 12), 0, r.n >> 12);
+                g_reg[i] = g_reg[--g_nreg];
+                break;
+            }
+            for (k = 0; k < c; ++k) page[(uintptr_t)hit[k] >> 12] = 2;
+            w += (unsigned)c;
+            if (c < 512) break;
+            at = (uint8_t *)hit[511] + 4096;
+        }
+    }
+    if (regions) *regions = g_nreg;
+    LeaveCriticalSection(&g_lock);
+    if (written) *written = w;
+}
+/* tr_query with fresh = 1 in slices: start = 1 begins; each call takes regions until about most pages were found written.
+ * Returns 1 when every region had its turn. Until then page[] is incomplete. */
+int tr_scan(uint8_t *page, int start, unsigned most, unsigned *written)
+{
+    static void *hit[512]; static uint32_t round; unsigned i, w = 0, looked = 0; int done = 1;
+    if (start) { memset(page, 0, TR_PAGES); ++round; }
+    EnterCriticalSection(&g_lock);
+    for (i = g_nreg; i-- > 0;) {
+        Region r = g_reg[i]; ULONG_PTR c, k; ULONG gran;
+        if (r.round == round) continue;
+        if (w >= most || looked >= most / 16 + 1) { done = 0; break; }
+        ++looked; g_reg[i].round = round; g_reg[i].known = 1;
+        memset(page + ((uintptr_t)r.b >> 12), 1, r.n >> 12);
+        do {
+            c = 512;
+            if (GetWriteWatch(WRITE_WATCH_FLAG_RESET, r.b, r.n, hit, &c, &gran) || gran != 4096) {
+                memset(page + ((uintptr_t)r.b >> 12), 0, r.n >> 12);
+                g_reg[i] = g_reg[--g_nreg];
+                break;
+            }
+            for (k = 0; k < c; ++k) page[(uintptr_t)hit[k] >> 12] = 2;
+            w += (unsigned)c;
+        } while (c == 512);
+    }
+    LeaveCriticalSection(&g_lock);
+    if (written) *written += w;
+    return done;
+}
+
 int tr_tracked(const void *base)
 {
     unsigned i; int r = 0;
@@ -99,7 +156,7 @@ static SIZE_T adopt_one(uint8_t *b, int *lost)
         total += m.RegionSize;
     }
     if (!total || !com) return 0;
-    if (!GetWriteWatch(0, b, total, hit, &c, &g)) { if (g_nreg == 4096) return 0; g_reg[g_nreg++] = (Region){ b, total, 0 }; return com; }   /* trackable already */
+    if (!GetWriteWatch(0, b, total, hit, &c, &g)) { if (g_nreg == 4096) return 0; g_reg[g_nreg++] = (Region){ b, total, 0, 0 }; return com; }   /* trackable already */
     if (g_nreg == 4096 || !(h = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, (DWORD)com, NULL))) { ++tr_why[3]; tr_why[7] = GetLastError(); return 0; }
     if (!(v = MapViewOfFile(h, FILE_MAP_WRITE, 0, 0, 0))) { ++tr_why[4]; tr_why[7] = GetLastError(); CloseHandle(h); return 0; }
     for (i = 0, q = v; i < nr; q += run[i++].n) {
@@ -129,7 +186,7 @@ static SIZE_T adopt_one(uint8_t *b, int *lost)
     UnmapViewOfFile(v); CloseHandle(h);
     if (!ok) { *lost = 1; return 0; }
     if (t > 200) { ++tr_why[6]; return 0; }
-    g_reg[g_nreg++] = (Region){ b, total, 0 };
+    g_reg[g_nreg++] = (Region){ b, total, 0, 0 };
     return com;
 }
 SIZE_T tr_adopt(uint8_t *const *base, unsigned n, unsigned *done, int *lost)
