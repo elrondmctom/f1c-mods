@@ -18,6 +18,7 @@ then whichever doc below fits the task.
 | [cases/2026-11-25-historic-cars-handbrake.md](cases/2026-11-25-historic-cars-handbrake.md) | Solved case: old cars slow until the end of lap 1 |
 | [cases/2026-12-04-driver-form-randomizer.md](cases/2026-12-04-driver-form-randomizer.md) | `DriverForm.cmd`: random per-round driver form, backup/restore |
 | [HANDOVER-rewind-other-isi-games.md](HANDOVER-rewind-other-isi-games.md) | Porting Race Rewind to GTR2 and rFactor 1: file facts, lessons, checklist |
+| [gtr2/](../../../../gtr2/README.md) | GTR2: rewind plugin, findings, investigation record (top-level folder) |
 | [tools/](tools/) | `record_telemetry.py`, `analyse_run.py` |
 
 ## Ground rules that worked

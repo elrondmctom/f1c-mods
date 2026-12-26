@@ -2,7 +2,30 @@
 
 Newest first. "Game files" means anything the game or Lightloader reads.
 
+## 2026-12-26
+- **GTR2 rewind feasibility report extended** (gtr2/docs/rewind-investigation.md): the pack's Digital
+  program is the Steam one with 39 non-code bytes changed; clock, pause, race phase and session
+  type located. Files only read, nothing changed in the game folder.
+- **GTR2 mod pack switched to its "Digital" program** (owner's OK), the readable one. Backup and undo steps: `_backup_before_rewind_2026-12-26`.
+- **GTR2 rewind logger 0.1.0** installed as `Plugins\RewindLogger.dll` (source `gtr2/race_rewind`).
+  Reads only. Live runs: open practice and a full race (24 cars) both logged cleanly; results in gtr2/docs/rewind-investigation.md.
+- **GTR2 rewind points 0.2.0** (owner's OK) replaces the logger: `Plugins\RewindPoints.dll`. Saves points, does not
+  rewind. The logger and the race log are in `_backup_before_rewind_2026-12-26\logger_0.1.0`. First race: 57 points,
+  no failure, about 50 ms each; see run 3 in gtr2/docs/rewind-investigation.md.
+- **GTR2 rewind 0.3.0** (owner's OK) replaces it: `Plugins\GTR2Rewind.dll`, Ctrl+Shift+R. Passes the fake-game and real
+  Direct3D tests; not yet run in GTR2. The old plugin is in `_backup_before_rewind_2026-12-26\points_0.2.0`.
+- **GTR2 rewind 0.4.0** replaces 0.3.0, which ran out of memory 25 s after green (775 MB race). Copies now live outside the game's 4 GB;
+  the key always shows a message. 0.4.1: one minute of history (12 points), owner's choice. 0.3.0 and its log are in the backup folder, `rewind_0.3.0`.
+- **GTR2 rewind 0.5.0** replaces 0.4.1: the first rewind in the game worked, but each point froze it for 160-210 ms. Points now only copy
+  the changed pages, the rest is spread over the following frames. 0.4.1 and its log are in the backup folder, `rewind_0.4.1`.
+- **GTR2 rewind 0.6.0** replaces 0.5.0 (4 good rewinds in one race, frames of 28-30 ms every 5 s): memory older than the plugin is made
+  trackable, touched pages are copied ahead of the point. 0.5.0 and its log are in the backup folder, `rewind_0.5.0`.
+  Tested in the game: 4 rewinds, no exceptions, frame with a point 7-13 ms.
+- GTR2 work moved to the top-level folder `gtr2/` (source, FINDINGS.md, investigation record).
+
 ## 2026-12-24
+- **GTR2 rewind feasibility report** written (gtr2/docs/rewind-investigation.md): go, if the
+  mod pack's readable "Digital" program is used. Files only read, nothing changed.
 - Handover written for porting Race Rewind to GTR2 and rFactor 1. Both games'
   program files were only read, nothing changed.
 - **Race Rewind 0.3.0** installed and confirmed in game (1972 season, 12 rewinds,

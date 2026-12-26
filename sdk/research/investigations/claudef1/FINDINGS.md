@@ -29,3 +29,5 @@ Copy them into the corpus `findings.jsonl` when linking it.
 | FACT (tested) | Pausing and resuming a finished Miles WAV stream leaves status 2 and gives no second end callback. MP3 streams never ended in the same test program, so MP3 is untested. | Test program with the game's Mss32.dll, 2026-12-23. |
 | FACT (live) | A rewind can restore a finished commentary stream as "playing", which blocks the channel. Releasing it (state 1) works: it happened in 2 of 13 rewinds and the finish commentary then played. | `race_rewind_log.txt` and owner's report, 2026-12-23. |
 | FACT (tested) | `GetWriteWatch` works on NT heap segments and large blocks in a 32-bit process if `MEM_WRITE_WATCH` is added when the heap reserves them. Under WOW64 its cost follows the size of the result buffer, so size it to the region (1M entries: about 2 ms per call). | Test programs, 2026-12-24. |
+
+GTR2 findings are in `gtr2/FINDINGS.md`. Its results on cheap save points and on memory older than the plugin may also help Race Rewind for F1C.

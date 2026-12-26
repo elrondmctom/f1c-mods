@@ -6,6 +6,7 @@ SDK and research used to build it. Licensed under GPL-3.0 (see `LICENSE`), forke
 ```
 mods/   one folder per mod, the exact source of the version in Lightloader
 sdk/    SDK tools and headers, docs, findings and all research
+gtr2/   GTR2 (sister game): Race Rewind plugin, findings, investigation record
 ```
 
 ## Mods

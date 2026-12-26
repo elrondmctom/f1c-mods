@@ -52,3 +52,7 @@ A point costs about 22 ms (2021, 300 MB heap) to 38 ms (2024, 506 MB): a possibl
 restart. Raw memory cannot be reloaded in a new process, so resume must load
 the same race and put back positions, laps, gaps, fuel, tyres and damage. The
 owner accepts small differences in AI detail.
+
+## 8. Race Rewind for GTR2 (works)
+0.6.0 ran a full race with 4 rewinds. Still to see: a race with more than 700 MB heap, and whether the replay
+plays correctly across a rewind. See `gtr2/README.md`.
