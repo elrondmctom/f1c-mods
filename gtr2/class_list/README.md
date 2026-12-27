@@ -2,8 +2,8 @@
 
 Shows every class (`GameData\SIM_*.gdb`) at once on the car class page, in groups. Click the class name to open the list, click a class
 to select it, click outside or right-click to close it. The arrows work as before.
-**Status: 0.1.1 works in GTR2 (2026-12-27): six classes picked in one session, no crash. 0.2.0 (groups from a file, pages, setup tool) passes
-all tests outside the game and has not run in the game yet.**
+**Status: 0.2.0 works in GTR2 (2026-12-27): ten classes picked in one session, no crash, list written by the setup tool. Not tried in the
+game: pages (needs more than about 150 classes), and a race in the same session.**
 0.1.0 crashed on the car page: its draw hook left out the four pointers the game passes (method `+0x18` pops 16 bytes).
 
 With more classes than fit (about 150) the list has pages: `Previous` and `Next` in its title line, or the mouse wheel.
