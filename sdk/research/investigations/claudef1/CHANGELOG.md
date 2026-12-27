@@ -2,6 +2,24 @@
 
 Newest first. "Game files" means anything the game or Lightloader reads.
 
+## 2026-12-27
+- **Puncture feasibility report** (`puncture-feasibility.md`): feasible. Files only read, no game file changed, not tested in the game.
+- **Puncture Test 0.1.0** written (`mods/puncture_test`). Passes all tests on the real F1.exe code outside the game. Installed (owner's OK) as `plugins\lightloader\puncture_test.dll` + `.ini`; two new files, nothing replaced. Undo: delete them.
+  First start after the install failed for the owner (game ran 26 s, clean exit, no crash record); a later start worked with the same DLL. Cause unknown.
+  First drive: sudden puncture good, slow one felt sudden at 60 s.
+- **Puncture Test 0.2.0** installed (owner's OK), 0.1.0 and its drive log are in `_backup_puncture_test_0.1.0`: the slow puncture now fades in stiffness, damping, grip, tread and pressure
+  together. Passes the tests on the real game code; not yet driven.
+- **Puncture Test 0.3.0** installed (owner's OK), 0.2.0 is in `_backup_puncture_test_0.2.0`: on-screen lines (PUNCTURE / TIRE PRESSURE + corner, BOX FOR TIRES) through
+  Mechanical Failures' own `mf_hud.h` and `mf_msg.h`. Tested outside the game only.
+- **Puncture Test 0.4.0** installed (owner's OK), 0.3.0 is in `_backup_puncture_test_0.3.0`: test keys off by default (`Keys=0`), a hit on a tire now punctures it at random,
+  suddenly or slowly (30-240 s). Tested on the real contact code outside the game.
+  First drive (chance x10): 21 contacts, no puncture. Only 2 were credited to a tire: narrow radius of the game's wheel-breaking formula, and the wheel layout bug fixed in 0.4.2.
+- **Puncture Test 0.4.1** installed (owner's OK), 0.4.0 and its drive log are in `_backup_puncture_test_0.4.0`: side hits go to the nearest tires on that side, other hits to tires within 1.6 m;
+  the log shows where each contact landed. Driven (chance x10): two slow punctures from hits, messages shown, new tires restored
+  everything; works together with Race Rewind (owner's report). Its log also showed that only the front left tire was tracked correctly.
+- **Puncture Test 0.4.2** built, not installed yet: correct wheel spacing in memory (slots 0x128, positions 0xF8 apart; I had assumed
+  68 and 12), so all four tires count. The test now checks the spacing against the game's code. Not yet driven.
+
 ## 2026-12-26
 - **GTR2 rewind feasibility report extended** (gtr2/docs/rewind-investigation.md): the pack's Digital
   program is the Steam one with 39 non-code bytes changed; clock, pause, race phase and session

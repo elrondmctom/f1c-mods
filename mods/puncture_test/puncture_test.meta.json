@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "puncture_test",
+  "name": "Puncture Test",
+  "version": "0.4.2",
+  "description": "Test only. A hit on one of your own tires can puncture it, at once or slowly. Offline only.",
+  "paid": false,
+  "settings": "puncture_test.ini",
+  "lightloader": ">=2.0.0"
+}

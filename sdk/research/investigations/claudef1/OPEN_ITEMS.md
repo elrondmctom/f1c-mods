@@ -56,3 +56,9 @@ owner accepts small differences in AI detail.
 ## 8. Race Rewind for GTR2 (works)
 0.6.0 ran a full race with 4 rewinds. Still to see: a race with more than 700 MB heap, and whether the replay
 plays correctly across a rewind. See `gtr2/README.md`.
+
+## Punctures (2026-12-27)
+Works in the game: `mods/puncture_test`, player's car only. Hits puncture tires at random, suddenly or slowly, with on-screen messages.
+Next: drive 0.4.2 (fixes three of the four tires, not yet driven) and compare the `contact:` and `hit over` lines in
+`puncture_test_log.txt`, then tune the odds at `ChancePercent=100`. Kerb strikes and debris are not covered: they are not contacts.
+AI cars, radio calls and sounds are not done. Open: why one game start failed on 2026-12-27; a later start with the same DLL worked.
