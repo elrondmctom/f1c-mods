@@ -5,7 +5,7 @@ Work on GTR2, a sister game of F1 Challenge 99-02 with a closely related engine.
 | Path | Content |
 |---|---|
 | [race_rewind/](race_rewind/) | Plugin: Ctrl+Shift+R goes back about 5 seconds in an offline race. Source, tests, build script |
-| [class_list/](class_list/) | Plugin: shows all car classes in one list on the class page. Source, test, build script, menu addresses |
+| [class_list/](class_list/) | Plugin: shows all car classes in one list on the class page, with a setup tool for reinstalls and mod changes. Source, tests, build script, menu addresses |
 | [FINDINGS.md](FINDINGS.md) | Reusable results: engine addresses, memory, Direct3D, sound, what was tried and failed |
 | [docs/rewind-investigation.md](docs/rewind-investigation.md) | The full record: which program, address checklist, every live run with its numbers |
 

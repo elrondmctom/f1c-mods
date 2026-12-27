@@ -1,6 +1,6 @@
 /* Maps the real GTR2.exe (its code is not started), gives it a fake menu and a fake Direct3D device, and drives the plugin through
  * the patched places as the game would. Real game code used: list access, "which part of the selector", hit test entry, press, release.
- * test_list <test dll> <GTR2.exe> <GameData folder> <drawing.txt> [part parts]: 0.4 s per class, so run parts side by side */
+ * test_list <test dll> <GTR2.exe> <GameData folder> <drawing.txt> [part parts], OWN_FILE and OWN_NAME for a class renamed in class_list.ini: 0.4 s per class, so run parts side by side */
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -60,9 +60,18 @@ static LONG WINAPI crashed(EXCEPTION_POINTERS *x)
     printf("CRASH %08lX at %p (GTR2.exe 0x%08X), address %08X\n", x->ExceptionRecord->ExceptionCode, (void *)a, (unsigned)(a - img + 0x400000), (unsigned)x->ExceptionRecord->ExceptionInformation[1]);
     fflush(stdout); ExitProcess(3);
 }
+static void close_it(void) { mouse(400, 590); press(); release(); }
+static int (__cdecl *pages)(void);
+static int wheel(int down) { return SLOT(down ? 0x68 : 0x64, int (*)(void *))(box); }
+static int show(const char *file, const char *want, int *x, int *y)      /* turns pages until the name is drawn */
+{
+    int p, q = pages(); for (p = 0; p < q; p++) CHECK(wheel(0) == 0);
+    for (p = 0; p < q; p++) { mouse(400, 590); out = fopen(file, "w"); frame(1); fclose(out); out = NULL; if (find(file, want, x, y)) return 1; wheel(1); }
+    return 0;
+}
 int main(int c, char **v)
 {
-    static Item it[600]; static Node nd[600]; int n = 0, i, x = 0, y = 0; char pat[1024], before[0xC0], line[512]; WIN32_FIND_DATAA fd; HANDLE h; uint8_t s1[5], s2[5];
+    static Item it[1000]; static Node nd[1000]; int n = 0, i, x = 0, y = 0; char pat[1024], before[0xC0], line[512]; WIN32_FIND_DATAA fd; HANDLE h; uint8_t s1[5], s2[5];
     int part = c > 6 ? atoi(v[5]) : 0, parts = c > 6 ? atoi(v[6]) : 1; if (c < 5) return 2;
     SetUnhandledExceptionFilter(crashed);
     img = (uint8_t *)LoadLibraryExA(v[2], NULL, DONT_RESOLVE_DLL_REFERENCES);
@@ -70,6 +79,7 @@ int main(int c, char **v)
     printf("GTR2.exe mapped at %p\n", (void *)img);
     HMODULE m = LoadLibraryA(v[1]); if (!m) return 1;
     ((void (__cdecl *)(uintptr_t))(void *)GetProcAddress(m, "TestSetBase"))((uintptr_t)img);
+    pages = (void *)GetProcAddress(m, "TestPages");
     void *info = ((void *(__cdecl *)(unsigned))(void *)GetProcAddress(m, "GetPluginObjectInfo"))(0);
     void *obj = ((THIS void *(*)(void *))(*(void ***)info)[7])(info);
     memcpy(before, VA(0x690584), sizeof before); memcpy(s1, VA(0x4E6E7C), 5); memcpy(s2, VA(0x4E696A), 5);
@@ -83,7 +93,7 @@ int main(int c, char **v)
         char *nm = NULL; FILE *f; snprintf(pat, sizeof pat, "%s\\%s", v[3], fd.cFileName);
         if ((f = fopen(pat, "r"))) { while (fgets(line, sizeof line, f)) { char *q = line; while (*q == ' ' || *q == '\t') ++q; if (!_strnicmp(q, "Game Name", 9) && (q = strchr(q, '='))) { q[strcspn(q, "\r\n")] = 0; nm = _strdup(q + 1); break; } } fclose(f); }
         it[n].name = nm; it[n].file = _strdup(fd.cFileName); nd[n].it = &it[n]; if (n) nd[n - 1].next = &nd[n]; ++n;
-    } while (n < 600 && FindNextFileA(h, &fd));
+    } while (n < 1000 && FindNextFileA(h, &fd));
     printf("%d classes\n", n); CHECK(n > 0);
     *(void **)box = VA(0x690584); *(Node **)(box + 0x348) = nd; *(int *)(box + 0x354) = n; *(int *)(box + 0x358) = 5; *(int *)(box + 0x35C) = n - 1; *(void **)(box + 0x30) = ui;
     { static const char *font[16] = { "FT_GARAGE_TEXT" }; *(void **)(ui + 0x170) = font; }
@@ -98,7 +108,14 @@ int main(int c, char **v)
     mouse(330, 180); { int a = *(int *)(box + 0x358); press(); release(); CHECK(*(int *)(box + 0x358) == a + 1); }
     /* open by clicking the name; the release of that click selects nothing */
     mouse(230, 180); CHECK(press() == 1); frame(1); CHECK(release() == 1 && used == -1); CHECK(hit() == box);
-    out = fopen(v[4], "w"); mouse(230, 180); frame(1); fclose(out); out = NULL; CHECK(clears > 4 && texts > n);
+    out = fopen(v[4], "w"); mouse(230, 180); frame(1); fclose(out); out = NULL; CHECK(clears > 4 && (pages() > 1 || texts > n)); printf("%d page(s)\n", pages());
+    if (pages() > 1) {                                                    /* the words Next and Previous */
+        int a, b; for (i = 0; i < 9; i++) wheel(0);
+        CHECK(show(v[4], "Next", &a, &b)); mouse(a + 5, b + 5); press(); release(); CHECK(hit() == box);
+        out = fopen(v[4], "w"); frame(1); fclose(out); out = NULL; { char w[32]; snprintf(w, sizeof w, "Page 2 of %d", pages()); CHECK(find(v[4], w, &a, &b)); }
+        CHECK(find(v[4], "Previous", &a, &b)); mouse(a + 5, b + 5); press(); release();
+        out = fopen(v[4], "w"); frame(1); fclose(out); out = NULL; { char w[32]; snprintf(w, sizeof w, "Page 1 of %d", pages()); CHECK(find(v[4], w, &a, &b)); }
+    }
     /* every class: its row, a click on it, the right index used, list closed, then guarded against a double click */
     for (i = part; i < n; i += parts) {
         static char want[128]; const char *q = it[i].name; size_t k; int row = 0, X = 0, Y = 0, found = 0;
@@ -108,8 +125,9 @@ int main(int c, char **v)
         if (!strcmp(it[i].file, "SIM_OFFICIAL.gdb")) strcpy(want, "GTR2 - All cars");
         if (!strcmp(it[i].file, "SIM_SingleMakes.gdb")) strcpy(want, "GTR2 - Single makes");
         if (!strcmp(it[i].file, "SIM_Specials.gdb")) strcpy(want, "GTR2 - Specials");
-        found = find(v[4], want, &X, &Y); if (!found) { printf("FAIL not drawn: %s\n", want); ++fails; continue; }
+        { const char *o = getenv("OWN_FILE"), *w = getenv("OWN_NAME"); if (o && w && !_stricmp(it[i].file, o)) snprintf(want, sizeof want, "%s", w); }   /* renamed in class_list.ini */
         Sleep(0); if (i != part) { Sleep(410); mouse(230, 180); press(); release(); }
+        found = show(v[4], want, &X, &Y); if (!found) { printf("FAIL not drawn: %s\n", want); ++fails; close_it(); continue; }
         frame(1); mouse(X + 5, Y + 5); CHECK(hit() == box); press(); release();
         if (used != i) { printf("FAIL %s: used %d, expected %d\n", want, used, i); ++fails; }
         CHECK(hit() == box); { int s = shown; press(); release(); CHECK(shown == s && used == i); }
