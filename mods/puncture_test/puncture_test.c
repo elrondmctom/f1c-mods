@@ -16,7 +16,7 @@
 #include "puncture_hit.h"
 
 #define MOD_ID "puncture_test"
-#define MOD_VERSION "0.4.2"
+#define MOD_VERSION "0.5.0"
 
 #define I32(a) (*(volatile int32_t *)(uintptr_t)(a))
 #define GAME_STATE    I32(0x007C569Cu)      /* 5 = on track */
@@ -47,6 +47,7 @@ static double g_leak_s[4], g_next_sample;
 static double g_factor, g_slow_min, g_slow_max;
 static int g_use_keys, g_pending[4];
 static PtHit g_hit[4];
+static PtCar g_car, g_car_said;
 static struct { int on; double last, raw, at[3], dir[3]; } g_contact;   /* strongest contact of the current hit, for the log */
 static uint64_t g_seed;
 typedef char (__attribute__((thiscall)) *HitFn)(void *, float *, float *, float);
@@ -84,6 +85,17 @@ static void event(int i, int e)
     else if (e == PE_STUCK) say("%s: the game did not make it flat within 3 s (tread %.15f, wear rate %g, load %.0f)", g_name[i],
                                 W_D(wheel(i), W_TREAD), W_D(wheel(i), W_WEAR_RATE), W_D(wheel(i), W_LOAD));
 }
+/* Wheelbase, track and tire radius of the player's car as the game has them now. b = physics block. */
+static void read_car(const uint8_t *b, PtCar *c)
+{
+    double x[4], z[4]; int i;
+    for (i = 0; i < 4; ++i) {
+        x[i] = *(const volatile float *)(b + WHEEL_POS(i)); z[i] = *(const volatile float *)(b + WHEEL_POS(i) + 8);
+        c->radius[i] = ph_sane(W_D(wheel(i), W_RADIUS), 0.15, 0.8, 0.33);
+    }
+    c->base = ph_sane(fabs(z[0] + z[1] - z[2] - z[3]) / 2, 1.5, 6, 3.0);
+    c->track[0] = ph_sane(fabs(x[0] - x[1]), 0.8, 3, 1.65); c->track[1] = ph_sane(fabs(x[2] - x[3]), 0.8, 3, 1.65);
+}
 /* The game's contact handler. p = the car's physics block, at = contact point in car
  * coordinates, a4 = impulse. Tire data is only changed later, in the wheel step. */
 static char __attribute__((thiscall)) my_hit(void *p, float *at, float *dir, float a4)
@@ -95,13 +107,14 @@ static char __attribute__((thiscall)) my_hit(void *p, float *at, float *dir, flo
            *(int32_t *)(b + 0x32BC) == 0 && I32(0x007D0014u) > 0 && allowed();
     r = ((HitFn)HIT_FN)(p, at, dir, a4);
     if (!mine) return r;
+    read_car(b, &g_car);
     if (!g_contact.on || now < g_contact.last || now - g_contact.last > PH_GAP_S) { g_contact.on = 1; g_contact.raw = -1; }
     g_contact.last = now;
     if (raw > g_contact.raw) { g_contact.raw = raw; memcpy(g_contact.at, pos, sizeof pos); memcpy(g_contact.dir, d, sizeof d); }
     for (i = 0; i < 4; ++i) {
         uint8_t *slot = b + WHEEL_SLOT(i); double s;
         if (!*(uint32_t *)slot || !slot[0x40]) { g_pending[i] = 0; g_w[i].state = PT_OK; continue; }   /* wheel is off */
-        s = raw * ph_share(pos, d, P_F(WHEEL_POS(i)), P_F(WHEEL_POS(i) + 8));
+        s = raw * ph_share(pos, d, P_F(WHEEL_POS(i)), P_F(WHEEL_POS(i) + 8), g_car.base, g_car.track[i / 2], g_car.radius[i]);
         if (s > 0 && (k = ph_contact(&g_hit[i], &g_seed, now, s, g_factor))) g_pending[i] = k;
     }
     return r;
@@ -113,6 +126,11 @@ static void hits(void)
     if (g_contact.on && (SESSION_CLOCK < g_contact.last || SESSION_CLOCK - g_contact.last > PH_GAP_S)) {
         double n = g_contact.raw > 0 ? g_contact.raw : 1;
         g_contact.on = 0;
+        if (fabs(g_car.base - g_car_said.base) + fabs(g_car.track[0] - g_car_said.track[0]) + fabs(g_car.track[1] - g_car_said.track[1]) +
+            fabs(g_car.radius[0] - g_car_said.radius[0]) + fabs(g_car.radius[2] - g_car_said.radius[2]) > 0.02) {
+            g_car_said = g_car;
+            say("car: wheelbase %.2f m, track %.2f front %.2f rear, tire radius %.3f front %.3f rear", g_car.base, g_car.track[0], g_car.track[1], g_car.radius[0], g_car.radius[2]);
+        }
         if (g_contact.raw >= 100) say("contact: strength %.0f at %.2f sideways, %.2f up, %.2f along; push %.2f %.2f %.2f", g_contact.raw,
             g_contact.at[0], g_contact.at[1], g_contact.at[2], g_contact.dir[0] / n, g_contact.dir[1] / n, g_contact.dir[2] / n);
     }

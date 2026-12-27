@@ -8,6 +8,7 @@
 #define W_GRIP_LAT   632
 #define W_GRIP_LONG  648
 #define W_DAMPING    564
+#define W_RADIUS     524   /* tire radius in m, from the tire file */
 #define W_LOAD       796
 #define W_DEFLECTION 804
 #define W_CARCASS_K  868

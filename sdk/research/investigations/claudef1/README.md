@@ -18,9 +18,11 @@ then whichever doc below fits the task.
 | [cases/2026-11-25-historic-cars-handbrake.md](cases/2026-11-25-historic-cars-handbrake.md) | Solved case: old cars slow until the end of lap 1 |
 | [cases/2026-12-04-driver-form-randomizer.md](cases/2026-12-04-driver-form-randomizer.md) | `DriverForm.cmd`: random per-round driver form, backup/restore |
 | [HANDOVER-rewind-other-isi-games.md](HANDOVER-rewind-other-isi-games.md) | Porting Race Rewind to GTR2 and rFactor 1: file facts, lessons, checklist |
+| [HANDOVER-rewind-rfactor.md](HANDOVER-rewind-rfactor.md) | Rewind for rFactor 1: file facts, leads, lessons from GTR2, steps |
 | [puncture-feasibility.md](puncture-feasibility.md) | Punctures in the Mechanical Failures plugin: feasible, test plugin in `mods/puncture_test` |
 | [gtr2/](../../../../gtr2/README.md) | GTR2: rewind plugin, findings, investigation record (top-level folder) |
-| [tools/](tools/) | `record_telemetry.py`, `analyse_run.py` |
+| [rfactor1/](../../../../rfactor1/README.md) | rFactor 1: feasibility report, logging plugin |
+| [tools/](tools/) | `record_telemetry.py`, `analyse_run.py`, `pe_lookup.py` (look things up in a readable program) |
 
 ## Ground rules that worked
 - **Evidence before theories.** Record live Telemetry early. One recording

@@ -17,8 +17,14 @@ Newest first. "Game files" means anything the game or Lightloader reads.
 - **Puncture Test 0.4.1** installed (owner's OK), 0.4.0 and its drive log are in `_backup_puncture_test_0.4.0`: side hits go to the nearest tires on that side, other hits to tires within 1.6 m;
   the log shows where each contact landed. Driven (chance x10): two slow punctures from hits, messages shown, new tires restored
   everything; works together with Race Rewind (owner's report). Its log also showed that only the front left tire was tracked correctly.
-- **Puncture Test 0.4.2** built, not installed yet: correct wheel spacing in memory (slots 0x128, positions 0xF8 apart; I had assumed
+- **Puncture Test 0.4.2** installed (owner's OK), 0.4.1 and its drive log are in `_backup_puncture_test_0.4.1`: correct wheel spacing in memory (slots 0x128, positions 0xF8 apart; I had assumed
   68 and 12), so all four tires count. The test now checks the spacing against the game's code. Not yet driven.
+- **Puncture Test 0.5.0** installed (owner's OK), 0.4.2 is in `_backup_puncture_test_0.4.2`: the reach of a hit follows the car's own wheelbase, track and tire radius, read from
+  the game (was fixed at 1.6 m and 3 m). Passes the tests outside the game, with typical 1950, 1997 and 2022 shapes.
+  Driven with a 2022 car (chance x10): wheelbase 3.12 m, track 1.48/1.41 m, tire radius 0.325 m (same as the .tbc; wheelbase and track
+  come from the 3D model, not compared). Hit of 1884 gave a slow puncture front left, flat after 43 s, new tire restored all values.
+  A prewar car was driven too, but its log was overwritten by the next game start: nothing known about it. Rear tires not seen yet.
+  The log stays limited to one game start (owner's decision, no growing logs): read it before the next start.
 
 ## 2026-12-26
 - **GTR2 rewind feasibility report extended** (gtr2/docs/rewind-investigation.md): the pack's Digital
@@ -40,6 +46,18 @@ Newest first. "Game files" means anything the game or Lightloader reads.
   trackable, touched pages are copied ahead of the point. 0.5.0 and its log are in the backup folder, `rewind_0.5.0`.
   Tested in the game: 4 rewinds, no exceptions, frame with a point 7-13 ms.
 - GTR2 work moved to the top-level folder `gtr2/` (source, FINDINGS.md, investigation record).
+- **rFactor 1 rewind feasibility report** (`rfactor1/docs/rewind-feasibility.md`): conditional go with the Steam program. Files only read.
+- **rFactor 1 switched to the Steam program** (owner's OK): `rFactor.exe` is now a copy of `rFactor.orig.exe`. Backup with
+  `RESTORE.txt` in `_backup_before_rewind_2026-12-26` (program, Config.ini, UserData). First drive: see the report, "Test drive 1".
+- **rFactor 1 rewind logger 0.1.0** written (owner's OK, including the search in the running game): `rfactor1/race_rewind`. Passes all tests
+  outside the game. Installed as `Plugins\RewindLogger.dll` (owner's OK). First race logged cleanly; results in
+  `rfactor1/docs/rewind-feasibility.md`. 0.2.0 (finds the pause toggle another way) replaces it (owner's OK); 0.1.0 and its logs are in the backup folder, `logger_0.1.0`. A second race with 0.1.0 gave the same results.
+  Race 3 with 0.2.0: pause, sound functions and both clocks found; sound driver layout differs from GTR2.
+- **rFactor 1 rewind 0.3.0** written: Ctrl+Shift+R, 30 s of history (6 points, owner's choice). Passes all tests outside the game;
+  installed as `Plugins\rFactorRewind.dll` (owner's OK). First race: 5 good rewinds, small stutters.
+  0.3.1 (page list reset spread over frames) written, tested outside the game and installed (owner's OK); 0.3.0 and its log are in the backup folder, `rewind_0.3.0`; `gtr2/race_rewind/page_track.c` gained two functions for it, GTR2 itself behaves as before. The logger and its logs are in the backup folder, `logger_0.2.0`. Source `rfactor1/race_rewind/rf_rewind.c`.
+- **rFactor 1 rewind published** (owner's request): folder renamed to `rfactor1/`, pushed to the fork as 72408ce. claudef1 files not included.
+- Handover for rFactor 1 written, `tools/pe_lookup.py` added. rFactor files only read, nothing changed.
 
 ## 2026-12-24
 - **GTR2 rewind feasibility report** written (gtr2/docs/rewind-investigation.md): go, if the

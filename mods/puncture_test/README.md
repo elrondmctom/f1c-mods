@@ -33,7 +33,10 @@ including `Keys=1` for the old test keys (Ctrl+Shift+1 to 4 sudden, 5 to 8 slow)
 ## How it works
 Hits: the call at `0x4EC00E` to the game's contact handler `0x4EC1A0` goes through the
 mod. The handler itself is left alone because Mechanical Failures hooks it. A hit
-from the side goes to the nearest tires on that side, any other hit to tires within 1.6 m.
+from the side goes to the nearest tires on that side and fades out at the other axle, any
+other hit fades out at one track width. Wheelbase, track and tire radius are read from the
+game for the car being driven, so the rule fits cars of every season. The strength is not
+scaled with the car's weight: what counts is how hard the tire is hit.
 The log shows where on the car each contact was.
 
 It hooks the game's wheel step `0x438130` (no other mod here uses it). A sudden

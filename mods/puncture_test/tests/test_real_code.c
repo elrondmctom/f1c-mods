@@ -147,9 +147,9 @@ static void hits_test(void)
     CHECK(!flat, "never from rubbing or from a hit on the middle of the car");
     {   /* where the hit lands: strength at FL, FR, RL, RR for a contact of 2000 */
         static const struct { const char *what; float x, z, n[3]; int want[4]; } c[] = {
-            { "wall along the right side, at the nose", -.7f, -2.6f, {1,0,0}, {0,1600,0,0} },
-            { "side pod, right", -.7f, 0, {1,0,0}, {0,1120,0,1280} },
-            { "straight on, left end of the wing", .7f, -2.6f, {0,0,1}, {1091,0,0,0} },
+            { "wall along the right side, at the nose", -.7f, -2.6f, {1,0,0}, {0,1597,0,0} },
+            { "side pod, right", -.7f, 0, {1,0,0}, {0,1118,0,1277} },
+            { "straight on, left end of the wing", .7f, -2.6f, {0,0,1}, {884,0,0,0} },
             { "car floor on the road", .7f, -1.6f, {0,1,0}, {0,0,0,0} } };
         int k, ok;
         for (n = 0; n < 4; ++n) {
@@ -158,6 +158,23 @@ static void hits_test(void)
             CHECK(ok, "%s: %.0f %.0f %.0f %.0f", c[n].what, g_hit[0].peak, g_hit[1].peak, g_hit[2].peak, g_hit[3].peak);
         }
         g_n[0] = 1; g_n[1] = g_n[2] = 0; memset(g_pending, 0, sizeof g_pending);
+    }
+    {
+        PtCar c; read_car(b, &c);
+        CHECK(fabs(c.base - 3) < 1e-6 && fabs(c.track[0] - 1.4) < 1e-6 && fabs(c.track[1] - 1.4) < 1e-6 && fabs(c.radius[0] - .33) < 1e-9 && fabs(c.radius[3] - .33) < 1e-9,
+              "dimensions read from the game: wheelbase %.2f, track %.2f, tire %.3f", c.base, c.track[0], c.radius[0]);
+        memset(&c, 0, sizeof c); BF(WHEEL_POS(0)) = NAN; BF(WHEEL_POS(2) + 8) = 1e9f; read_car(b, &c);
+        CHECK(c.base == 3 && c.track[0] == 1.65, "impossible values are replaced"); memcpy(b + WHEEL_POS(0), at[0], 12); memcpy(b + WHEEL_POS(2), at[2], 12);
+    }
+    {   /* typical shapes; corner = widest and longest point, as the game builds its collision points */
+        static const struct { const char *name; double base, track, radius, nose, side; } k[] = {
+            { "1950", 2.5, 1.25, .341, .36, .09 }, { "1997", 2.99, 1.70, .325, .85, .12 }, { "2022", 3.6, 1.65, .36, 1.25, .16 } };
+        for (n = 0; n < 3; ++n) {
+            double x = k[n].track / 2, at1[3] = { x + k[n].side, 0, -k[n].nose }, mid[3] = { x + k[n].side, 0, k[n].base / 2 }, sd[3] = { -1, 0, 0 }, fr[3] = { 0, 0, 1 };
+            double s = ph_share(at1, sd, x, 0, k[n].base, k[n].track, k[n].radius), f = ph_share(at1, fr, x, 0, k[n].base, k[n].track, k[n].radius);
+            double m = ph_share(mid, sd, x, 0, k[n].base, k[n].track, k[n].radius), r = ph_share(at1, sd, x, k[n].base, k[n].base, k[n].track, k[n].radius);
+            CHECK(s > .6 && f > .2 && m > .4 && m < .7 && r == 0, "%s: front corner from the side %.0f %%, head on %.0f %%, middle of the side %.0f %%", k[n].name, 100 * s, 100 * f, 100 * m);
+        }
     }
     for (i = 0; i < 4; ++i) {                                                   /* each tire in turn */
         int k, ok = 1;

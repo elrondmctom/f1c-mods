@@ -8,6 +8,8 @@ offline race back about 5 s per press, then waits paused, as in
 Labels: **FACT** = read from the files or seen in game. **CHECK** = assumption.
 Nothing here has been tried in GTR2 or rFactor yet.
 
+**Update 2026-12-26:** GTR2 is done (`gtr2/README.md`). For rFactor use [HANDOVER-rewind-rfactor.md](HANDOVER-rewind-rfactor.md).
+
 ## 1. First task: a feasibility report, no plugin code
 
 Answer section 5 for one game, then report to the owner: go, no-go or open

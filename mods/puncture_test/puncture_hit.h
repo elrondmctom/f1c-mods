@@ -36,17 +36,21 @@ static inline double ph_sudden_share(double s)
     return ph_line(t, 2, s);
 }
 /* Part of the hit that a tire takes, 0 to 1. Car coordinates in m: x sideways, y up, z along the car.
- * The game's own formula for breaking wheels was too narrow: it only counts contacts within about
- * 0.65 m of the wheel center, and most contacts land elsewhere on the car body. On an open-wheel
- * car the tires are the widest part, so a hit from the side goes to the nearest tires on that side. */
-static inline double ph_share(const double *at, const double *dir, double wx, double wz)
+ * The distances are the car's own, so it fits a 1950 car as well as a 2022 one. Full strength up to
+ * 1.5 tire radii from the wheel center, then falling. A hit from the side fades out at the other
+ * axle (the tires are the widest part), any other hit at one track width.
+ * The game's own formula for breaking wheels was too narrow: most contacts are at the corners of the car. */
+typedef struct { double base, track[2], radius[4]; } PtCar;            /* track: front, rear */
+static inline double ph_share(const double *at, const double *dir, double wx, double wz, double base, double track, double radius)
 {
-    double n = sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]), dx = at[0] - wx, dz = fabs(at[2] - wz), s;
+    double n = sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]), dx = at[0] - wx, dz = fabs(at[2] - wz), full = 1.5 * radius, s;
     if (!(n > 0) || fabs(dir[1]) > 0.7 * n) return 0;                     /* car floor on the ground */
-    if (fabs(dir[0]) > 0.7 * n) s = at[0] * wx > 0 ? 1 - (dz - 0.5) / 2.5 : 0;
-    else s = 1 - (sqrt(dx * dx + dz * dz) - 0.5) / 1.1;
+    if (fabs(dir[0]) > 0.7 * n) s = at[0] * wx > 0 ? 1 - (dz - full) / (base - full) : 0;
+    else s = 1 - (sqrt(dx * dx + dz * dz) - full) / (track - full);
     return s < 0 ? 0 : s > 1 ? 1 : s;
 }
+/* A value that cannot be right is replaced by that of a usual car. */
+static inline double ph_sane(double v, double lo, double hi, double usual) { return v >= lo && v <= hi ? v : usual; }
 static inline double ph_rnd(uint64_t *s) { uint64_t x = *s; x ^= x << 13; x ^= x >> 7; x ^= x << 17; *s = x; return (double)(x >> 11) / 9007199254740992.0; }
 
 static inline int ph_contact(PtHit *h, uint64_t *seed, double now, double strength, double factor)

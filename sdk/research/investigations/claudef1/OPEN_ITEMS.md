@@ -57,8 +57,15 @@ owner accepts small differences in AI detail.
 0.6.0 ran a full race with 4 rewinds. Still to see: a race with more than 700 MB heap, and whether the replay
 plays correctly across a rewind. See `gtr2/README.md`.
 
+## 10. Race Rewind for rFactor 1 (next goal)
+Started; status in "rFactor 1 rewind (2026-12-26)" below.
+
+## rFactor 1 rewind (2026-12-26)
+Rewind 0.3.0 works in the game (5 rewinds), with small stutters. Run 4 was disturbed by 2,231 stuck bash processes of Claude (faulty test script, stopped 19:2x), so its stutters are no clean baseline. 0.3.1 is installed. Waiting for the owner: one race with the same mod and track to compare.
+Still to check: replay and results after a rewind, a large mod. If 0.3.1 helps, the same change fits GTR2. Owner accepts that RFE LIKELY does not work with the Steam program. See `rfactor1/race_rewind/README.md`.
+
 ## Punctures (2026-12-27)
 Works in the game: `mods/puncture_test`, player's car only. Hits puncture tires at random, suddenly or slowly, with on-screen messages.
-Next: drive 0.4.2 (fixes three of the four tires, not yet driven) and compare the `contact:` and `hit over` lines in
+Next (0.5.0 is installed): drive a prewar car with hits at the rear, read the log before the next game start, check the `car:` line (2022 is done) and compare the `contact:` and `hit over` lines in
 `puncture_test_log.txt`, then tune the odds at `ChancePercent=100`. Kerb strikes and debris are not covered: they are not contacts.
 AI cars, radio calls and sounds are not done. Open: why one game start failed on 2026-12-27; a later start with the same DLL worked.
